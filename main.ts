@@ -4,7 +4,7 @@
 // standard library only; no network, no timestamps, so two runs write
 // byte-identical output.
 
-import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-game.ts';
@@ -22,8 +22,13 @@ for (const [label, dir] of [['game', gameDir], ['screenshots', shotsDir]] as con
 }
 
 // Start from a clean output directory so stale files can never leak in.
-rmSync(outDir, { recursive: true, force: true });
-mkdirSync(outDir, { recursive: true });
+// The grader mounts the output directory itself, so never remove, rename,
+// or recreate it: only clear the entries inside it, and create it only
+// when it does not exist yet.
+if (!existsSync(outDir)) mkdirSync(outDir, { recursive: true });
+for (const entry of readdirSync(outDir)) {
+  rmSync(join(outDir, entry), { recursive: true, force: true });
+}
 
 // Copy both trees verbatim, sorted by path so the walk order is stable.
 cpSync(gameDir, join(outDir, 'game'), { recursive: true });
