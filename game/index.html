@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Harbor Derby - Crimson Comets vs Navy Sharks</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #101522; font-family: Verdana, Geneva, sans-serif; color: #e8e8e8; }
+  #wrap { width: 1280px; margin: 0 auto; position: relative; }
+  canvas { display: block; width: 1280px; height: 720px; background: #2e9e4f; }
+  .overlay {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center;
+    background: rgba(8, 12, 22, 0.72); z-index: 5;
+  }
+  .card {
+    background: #141a2b; border: 2px solid #f5c518; border-radius: 14px;
+    padding: 28px 40px; max-width: 640px;
+  }
+  .card h1 { font-size: 44px; color: #f5c518; letter-spacing: 2px; }
+  .card h2 { font-size: 26px; color: #ffffff; margin: 6px 0 12px; }
+  .card p { font-size: 15px; line-height: 1.55; color: #cfd6e4; margin: 8px 0; }
+  .teams { font-size: 20px; font-weight: bold; margin: 10px 0; }
+  .teams .home { color: #ff6b6b; }
+  .teams .away { color: #7fb3ff; }
+  .btn {
+    display: inline-block; margin: 10px 6px 0; padding: 12px 26px; font-size: 17px;
+    font-weight: bold; font-family: inherit; color: #141a2b; background: #f5c518;
+    border: none; border-radius: 8px; cursor: pointer;
+  }
+  .btn:hover { background: #ffd94d; }
+  .btn.ghost { background: transparent; color: #e8e8e8; border: 2px solid #7fb3ff; }
+  .btn.ghost:hover { background: #1f3a93; }
+  #howto { display: none; text-align: left; font-size: 14px; line-height: 1.7; margin-top: 10px; }
+  #howto b { color: #ffd166; }
+  #commentary {
+    position: absolute; left: 50%; transform: translateX(-50%); bottom: 64px;
+    background: rgba(10, 14, 24, 0.85); color: #ffd166; font-size: 15px; font-weight: bold;
+    padding: 7px 16px; border-radius: 20px; z-index: 4; max-width: 900px; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; pointer-events: none;
+  }
+  #event-list {
+    position: absolute; right: 14px; top: 8px; width: 260px; z-index: 3;
+    font-size: 11px; color: rgba(232, 232, 232, 0.8); text-align: right; pointer-events: none;
+  }
+  #event-list div { margin-top: 3px; text-shadow: 0 1px 2px #000; }
+  #hud-bottom {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 46px; z-index: 4;
+    display: flex; align-items: center; gap: 14px; padding: 0 16px;
+    background: rgba(10, 14, 24, 0.85); font-size: 13px;
+  }
+  #hint { flex: 1; color: #cfd6e4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stamina-wrap { display: flex; align-items: center; gap: 8px; }
+  .stamina-label { font-size: 11px; color: #ffd166; font-weight: bold; }
+  .stamina-bar { width: 130px; height: 10px; background: #2a3350; border-radius: 5px; overflow: hidden; }
+  #stamina-fill { height: 100%; width: 100%; background: #06d6a0; }
+  #btn-mute { padding: 6px 12px; font-size: 12px; margin: 0; }
+  .small { font-size: 12px; color: #9aa5bd; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" width="1280" height="720"></canvas>
+
+  <div id="commentary">Welcome to the Harbor Derby!</div>
+  <div id="event-list"></div>
+
+  <div id="hud-bottom">
+    <div id="hint">Arrows/WASD move - X pass / tackle - hold C shoot - Shift sprint - Tab switch - P pause</div>
+    <div class="stamina-wrap">
+      <span class="stamina-label">STAMINA</span>
+      <div class="stamina-bar"><div id="stamina-fill"></div></div>
+    </div>
+    <button class="btn ghost" id="btn-mute">Sound: On</button>
+  </div>
+
+  <div class="overlay" id="menu">
+    <div class="card">
+      <h1>HARBOR DERBY</h1>
+      <div class="teams"><span class="home">CRIMSON COMETS</span> vs <span class="away">NAVY SHARKS</span></div>
+      <p>A 5-a-side derby under the lights. Two 45-minute halves, real soccer:
+      pass to shape the move, sprint to beat your man, charge a shot and bend it
+      past the keeper. Win the derby.</p>
+      <p class="small">You play the Crimson Comets (red). The Navy Sharks are AI.</p>
+      <button class="btn" id="btn-start">Kick Off</button>
+      <button class="btn ghost" id="btn-how">How to Play</button>
+      <div id="howto">
+        <b>Move:</b> Arrow keys or WASD &nbsp; <b>Pass:</b> X or J (click the pitch to pass there)<br>
+        <b>Shoot:</b> hold C or K to charge, release to fire - shots rise with power<br>
+        <b>Tackle:</b> X when you do not have the ball &nbsp; <b>Sprint:</b> hold Shift (drains stamina)<br>
+        <b>Switch player:</b> Tab or Q &nbsp; <b>Pause:</b> P &nbsp; <b>Mute:</b> M
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="half" style="display:none">
+    <div class="card">
+      <h2>HALF TIME</h2>
+      <p id="half-score">Crimson Comets 0 - 0 Navy Sharks</p>
+      <p>Take a breath. The second half kicks off with the Sharks.</p>
+      <button class="btn" id="btn-half">Start 2nd Half</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="full" style="display:none">
+    <div class="card">
+      <h2 id="full-title">FULL TIME</h2>
+      <p id="full-score">Crimson Comets 0 - 0 Navy Sharks</p>
+      <p>Thanks for playing the Harbor Derby. Run it back?</p>
+      <button class="btn" id="btn-again">Play Again</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="pause" style="display:none">
+    <div class="card">
+      <h2>PAUSED</h2>
+      <p>Take a breather. The derby waits for no one, except right now.</p>
+      <button class="btn" id="btn-resume">Resume</button>
+      <button class="btn ghost" id="btn-restart">Restart Match</button>
+      <button class="btn ghost" id="btn-menu">Main Menu</button>
+    </div>
+  </div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
